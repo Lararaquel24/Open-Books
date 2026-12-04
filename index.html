@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Books · CFO com IA</title>
+<style>
+/* VOICE: calm, exact, a money tool for a shop owner (not an accountant) — the month in one sentence, then what to do.
+   IDEA: the monthly summary a finance director would hand the owner, written by the files the business already has.
+   PICTURE: the 6-month cash runway chart, minimum line, red months.
+   COLOUR and TYPE: oxford blue band, white panels, magenta for the result; system fonts (no outside requests: data never leaves).
+   LAYOUT: load bar; summary (status, sentence, 4 figures); runway + good/bad; alerts + 3 actions; customers, margins, prices, banks. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#ffffff,#0f1b3d);--ink:light-dark(#0b1f4b,#e8ecf7);--muted:light-dark(#53617f,#9fabc8);
+--line:light-dark(#dde3ef,#22305a);--band:light-dark(#0b1f4b,#0b1f4b);--accent:#e0115f;--ok:light-dark(#1f7a4d,#5fd39a);--warn:light-dark(#9a6c00,#f0c75e);--bad:light-dark(#c0142b,#ff6b81)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--band);color:#fff;padding-bottom:28px}
+header .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.01em}.logo span{color:#ff8fb3}.logo .tag{font-size:13px;font-weight:600;color:#cdd6ee;margin-left:8px;letter-spacing:0}
+.lang button{background:transparent;color:#cdd6ee;border:1px solid #3a4c80;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.lang button[aria-pressed=true]{background:#fff;color:#0b1f4b}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:22px 0 10px;text-wrap:balance;font-weight:800;letter-spacing:-.02em}
+.lead{max-width:66ch;color:#d5dcf0;margin:0 0 20px}
+.lock{display:inline-flex;gap:8px;align-items:center;background:#ffffff14;border:1px solid #ffffff2e;border-radius:999px;padding:6px 14px;font-size:14px;color:#e9eefb}
+.load{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:10px;border:0;font:inherit;font-weight:650;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff}.btn.ghost{background:#fff;color:#0b1f4b}.btn.line{background:transparent;color:#fff;border:1px solid #6d7fb3}
+.btn:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #ff8fb3;outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.drop{font-size:14px;color:#cdd6ee}
+details.help{margin-top:16px;color:#d5dcf0;font-size:14px;max-width:80ch}details.help summary{cursor:pointer;color:#fff;font-weight:600}
+.err{color:#ffd0da;margin-top:12px;font-size:15px}.err.info{color:#bff0d6}
+main{display:none}main.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,24px)}
+.grid{display:grid;gap:16px}
+.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px}
+h3{font-size:16px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.status{display:inline-block;font-size:13px;font-weight:800;padding:4px 10px;border-radius:6px;margin-bottom:10px}
+.status.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.status.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.sumhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.finding{font-size:clamp(19px,2vw,23px);line-height:1.4;font-weight:600;margin:0 0 18px;text-wrap:pretty;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:clamp(20px,2.4vw,26px);white-space:nowrap}
+.kpi small{color:var(--muted);font-size:13px;display:block}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:700px){.inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.inputs.two{grid-template-columns:repeat(2,minmax(0,240px))}
+label{font-size:13px;color:var(--muted);display:block}
+input[type=number]{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+ul.gb{margin:0 0 14px;padding-left:20px}ul.gb li{margin:4px 0}
+.alerts{display:grid;gap:10px}
+.al{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
+.al .t{font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.al.bad .t{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.al.warn .t{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.al.ok .t{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+ol.acts{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:a}
+ol.acts li{counter-increment:a;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+ol.acts li::before{content:counter(a);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--muted);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td input[type=number]{width:84px;padding:6px 8px;min-height:38px;text-align:right}
+.red{color:var(--bad);font-weight:650}.green{color:var(--ok);font-weight:650}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px}
+.bar i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--ink);opacity:.75}.bar.fx i{background:var(--accent);opacity:1}
+.btn.pbtn{background:var(--ink);color:var(--panel);min-height:40px;font-size:15px}
+footer{color:var(--muted);font-size:14px}
+.note{font-size:13px;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media print{header .load,header .lang,details.help,.noprint,.inputs{display:none!important}body{background:#fff}.panel{break-inside:avoid}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top"><div class="logo">Open<span>Books</span> <small class="tag" data-t="tag"></small></div>
+    <div class="lang" role="group" aria-label="Language"><button id="lpt" aria-pressed="true">PT</button> <button id="len" aria-pressed="false">EN</button></div></div>
+  <h1 data-t="h1"></h1>
+  <p class="lead" data-t="lead"></p>
+  <span class="lock" data-t="lock"></span>
+  <div class="load">
+    <label class="btn primary" for="file" data-t="upload"></label><input type="file" id="file" accept=".xml,text/xml">
+    <label class="btn line" for="bankFile" data-t="bankUp"></label><input type="file" id="bankFile" accept=".csv,.txt,text/csv" multiple>
+    <button class="btn ghost" id="demo" data-t="demo"></button>
+    <span class="drop" data-t="drop"></span>
+  </div>
+  <details class="help"><summary data-t="helpQ"></summary><p data-t="helpA1"></p><p data-t="helpA2"></p></details>
+  <div class="err" id="err" role="alert"></div>
+</div></header>
+
+<main id="main"><div class="band"><div class="wrap grid">
+  <section class="panel">
+    <div class="sumhead"><div><span class="status" id="status"></span><h2 id="sumTitle"></h2><p class="sub" id="company"></p></div><button class="btn pbtn noprint" id="print" data-t="print"></button></div>
+    <p class="finding" id="finding"></p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="grid hero">
+    <div class="panel"><h2 data-t="gbTitle"></h2><h3 class="green" data-t="good"></h3><ul class="gb" id="goodL"></ul><h3 class="red" data-t="bad"></h3><ul class="gb" id="badL"></ul></div>
+    <div class="panel">
+      <h2 data-t="runway"></h2>
+      <p class="sub" data-t="runwaySub"></p>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="cash forecast"></svg></div>
+      <div class="legend"><span><i style="background:var(--ink)"></i><span data-t="lgAbove"></span></span><span><i style="background:var(--bad)"></i><span data-t="lgBelow"></span></span><span><i style="background:var(--accent)"></i><span data-t="lgMin"></span></span></div>
+      <div class="inputs">
+        <div><label for="iCash" data-t="iCash"></label><input type="number" id="iCash" step="100"></div>
+        <div><label for="iFixed" data-t="iFixed"></label><input type="number" id="iFixed" step="100"></div>
+        <div><label for="iMin" data-t="iMin"></label><input type="number" id="iMin" step="100"></div>
+        <div><label for="iGrow" data-t="iGrow"></label><input type="number" id="iGrow" step="1"></div>
+      </div>
+      <p class="note noprint" id="inNote"></p>
+    </div>
+  </section>
+
+  <section class="grid two">
+    <div class="panel"><h2 data-t="alerts"></h2><p class="sub" data-t="alertsSub"></p><div class="alerts" id="alerts"></div></div>
+    <div class="panel"><h2 id="actTitle"></h2><p class="sub" data-t="actSub"></p><ol class="acts" id="acts"></ol></div>
+  </section>
+
+  <section class="grid two">
+    <div class="panel"><h2 data-t="cust"></h2><p class="sub" data-t="custSub"></p><div class="scroll"><table class="stack" id="tCust"></table></div></div>
+    <div class="panel"><h2 data-t="prod"></h2><p class="sub" data-t="prodSub"></p><div class="scroll"><table class="stack" id="tProd"></table></div></div>
+  </section>
+
+  <section class="panel">
+    <h2 data-t="price"></h2><p class="sub" data-t="priceSub"></p>
+    <div class="inputs two"><div><label for="iTarget" data-t="iTarget"></label><input type="number" id="iTarget" step="1" value="60"></div><div><label for="iRaise" data-t="iRaise"></label><input type="number" id="iRaise" step="1" value="5"></div></div>
+    <p class="finding" id="priceMsg" style="margin-top:16px"></p>
+    <div class="scroll"><table class="stack" id="tPrice"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2 data-t="bank"></h2><p class="sub" data-t="bankSub"></p>
+    <div id="bankBox"></div>
+  </section>
+
+  <section class="panel"><h2 data-t="hist"></h2><div class="fig" style="min-height:240px"><svg id="chart2" role="img" aria-label="monthly sales"></svg></div></section>
+
+  <footer>
+    <p data-t="how"></p>
+    <p class="note" data-t="foot"></p>
+  </footer>
+</div></div></main>
+
+<script>
+{
+const T={pt:{tag:"CFO com IA · código aberto",h1:"Direção financeira com IA para PME",
+lead:"A clareza financeira de uma grande empresa, ao serviço do seu negócio. Junte o ficheiro do seu programa de faturação e os extratos dos bancos: o Open Books mostra, em linguagem clara, como correu o mês, quanto dinheiro vai ter nos próximos 6 meses, que clientes e produtos dão lucro, que preços praticar e as três coisas a fazer a seguir.",
+lock:"🔒 Tudo corre neste computador. Os ficheiros nunca são enviados para lado nenhum.",
+upload:"1. Ficheiro de faturação",bankUp:"2. Extratos dos bancos (opcional)",demo:"Experimentar com uma padaria fictícia",drop:"ou arraste os ficheiros para esta página",
+helpQ:"Onde encontro estes ficheiros?",helpA1:"Ficheiro de faturação: no seu programa de faturação (TOConline, Moloni, InvoiceXpress, PHC, Primavera…) procure «Exportar SAF-T» e escolha os últimos 12 meses. É o mesmo ficheiro que o programa já prepara para as Finanças.",helpA2:"Extratos: no homebanking de cada banco, abra os movimentos da conta, escolha os últimos meses e exporte em CSV (ou em Excel e depois «Guardar como CSV»). Pode carregar vários bancos ao mesmo tempo.",
+print:"Imprimir / guardar PDF",sumTitle:(m)=>`Resumo de ${m}`,stOk:"Tudo em ordem",stCash:"Atenção: tesouraria",stColl:"Atenção: cobranças",
+gbTitle:"Como correu o mês",good:"O que correu bem",bad:"O que correu mal",none:"Nada a assinalar.",
+runway:"Dinheiro no banco nos próximos 6 meses",runwaySub:"Saldo previsto no fim de cada mês, com os prazos reais em que os seus clientes pagam.",lgAbove:"Acima do mínimo",lgBelow:"Abaixo do mínimo",lgMin:"Mínimo de segurança",
+iCash:"Saldo no banco hoje (€)",iFixed:"Custos fixos por mês (€)",iMin:"Mínimo de segurança (€)",iGrow:"Crescimento das vendas (%)",
+inBank:"O saldo e os custos fixos vêm dos extratos. Pode alterá-los à mão.",inHand:"Sem extratos: escreva o saldo de hoje e os custos fixos (salários, renda, luz…).",
+alerts:"Alertas",alertsSub:"Regras simples e transparentes. Cada alerta diz de onde vem.",actTitle:(m)=>`Três ações para ${m}`,actSub:"Por ordem de importância. Cada uma resolve um dos problemas acima.",
+cust:"Clientes",custSub:"Vendas sem IVA nos últimos 12 meses, quanto tempo cada cliente demora a pagar e quanto ainda deve.",
+prod:"Produtos e margens",prodSub:"Indique o custo de cada produto em % do preço (matérias-primas). A margem atualiza.",
+price:"Preços",priceSub:"Preço médio a que vendeu cada produto, quanto custa cada unidade e o preço que dá a margem que quer.",iTarget:"Margem que quer ter (%)",iRaise:"Testar uma subida de preços (%)",
+bank:"Bancos: saldos e para onde vai o dinheiro",bankSub:"Os movimentos são arrumados por tipo de despesa com palavras-chave (salários, renda, fornecedores, impostos…).",
+bankNone:"Ainda sem extratos. Carregue-os no botão «2. Extratos dos bancos» lá em cima, ou experimente a padaria fictícia.",
+hist:"Vendas por mês (sem IVA)",
+how:"Como funciona: o Open Books junta as fontes que o negócio já tem — o ficheiro do programa de faturação (o formato normalizado que todos os programas certificados exportam) e os extratos dos bancos. O Open Books lê as faturas, as notas de crédito e os recibos, mede quanto tempo cada cliente demora a pagar e projeta a tesouraria. Os extratos dos bancos dão o saldo real e os custos fixos. O IVA é estimado por trimestre. Faturas com mais de 60 dias de atraso não entram na previsão. O resultado do mês é uma estimativa: vendas menos matérias-primas menos custos fixos.",
+foot:"Open Books · protótipo de código aberto (licença MIT), dezembro de 2026 · Lara Raquel. Os dados de exemplo são fictícios. Nesta versão, o resumo, os alertas e as ações vêm de regras transparentes. Próximas fases: «previsto e real» mês a mês, nota do mês escrita por um modelo de IA local à escolha do utilizador, e ficheiros de faturação de outros países (Cabo Verde, Angola, Moçambique).",
+k1:"Faturação do mês",k2:"Resultado estimado",k3:"Dinheiro no banco",k4:"A receber",vs:(m)=>`vs. ${m}`,of:"dos quais",late:"com mais de 60 dias",typed:"valor escrito à mão",
+days:"dias",cName:"Cliente",cSales:"Vendas",cShare:"Peso",cDays:"Paga em",cOpen:"Deve",cash:"a pronto",pName:"Produto",pSales:"Vendas",pCost:"Custo %",pMargin:"Margem",act:"AGIR JÁ",watch:"VIGIAR",
+qUnits:"Unidades",qAvg:"Preço médio",qCost:"Custo/unid.",qSug:"Preço para a margem que quer",ok:"já chega",
+priceMsg:(p,a,b)=>`Se subir os preços ${p} e vender o mesmo, ganha mais ${a} de margem por ano e tem mais ${b} no banco daqui a 6 meses.`,
+b1:"Saldo total hoje",b2:"Entram por mês",b3:"Saem por mês",b4:"Custos fixos por mês",bName:"Conta",bBal:"Saldo",bLast:"Último movimento",outTitle:"Para onde vai o dinheiro (média por mês)",fixLg:"A cor-de-rosa: custos fixos, que entram na previsão.",bNote:(n)=>`${n} meses de extratos.`,
+cats:{in:"Recebimentos",own:"Entre contas próprias",sal:"Salários",ss:"Segurança Social",fee:"Comissões bancárias",tax:"Impostos (Finanças)",sup:"Fornecedores",rent:"Renda",util:"Luz, gás e água",tel:"Telefone e internet",ins:"Seguros",loan:"Empréstimos",oth:"Outros"},
+fBest:(m)=>`${m} foi o melhor mês do ano em vendas`,fUp:(m,p,q)=>`As vendas de ${m} subiram ${p} face a ${q}`,fDown:(m,p,q)=>`As vendas de ${m} desceram ${p} face a ${q}`,
+fBankUp:(v)=>`o dinheiro no banco subiu ${v}`,fBankDown:(v)=>`o dinheiro no banco desceu ${v}`,fRunOk:"o saldo previsto fica acima do mínimo nos próximos 6 meses",fRunBad:(ms)=>`o saldo previsto fica abaixo do mínimo em ${ms}`,
+fLate:(v)=>`há ${v} de clientes com mais de 60 dias de atraso`,but:", mas ",and:" e ",
+gSales:(p,q)=>`Vendas ${p} acima de ${q}.`,gTrend:(p)=>`Últimos 3 meses ${p} face aos 3 anteriores.`,gRun:"Saldo previsto acima do mínimo nos próximos 6 meses.",gNoLate:"Nenhum cliente com mais de 60 dias de atraso.",gMargin:"Todos os produtos dão a margem que quer.",
+bSales:(p,q)=>`Vendas ${p} abaixo de ${q}.`,bLate:(v)=>`${v} de clientes com mais de 60 dias de atraso.`,bSlow:(n,a,b)=>`${n} está a pagar mais devagar (${a} dias, antes ${b}).`,bMargin:(n)=>`${n} abaixo da margem que quer.`,bRun:(ms)=>`Saldo previsto abaixo do mínimo em ${ms}.`,bFee:(v)=>`Comissões bancárias de ${v} por ano.`,
+aMin:(ms,v)=>`<b>Saldo abaixo do mínimo em ${ms}.</b> O ponto mais baixo é ${v}. Origem: recebimentos previstos, custos fixos e IVA trimestral.`,
+aLate:(n,v,d)=>`<b>${n} deve ${v} há mais de 60 dias</b> (fatura mais antiga com ${d} dias). Esta dívida não entra na previsão: se for cobrada, o saldo melhora.`,
+aConc:(n,p)=>`<b>${n} pesa ${p} das vendas.</b> Se este cliente falhar, o impacto é grande. Regra: alerta acima de 20%.`,
+aSlow:(n,a,b)=>`<b>${n} está a pagar mais devagar:</b> ${a} dias em média nos últimos 3 meses, contra ${b} antes.`,
+aPrice:(t,l)=>`<b>Abaixo da margem que quer (${t}):</b> ${l}. Origem: preço médio nas faturas e custo indicado.`,
+aFee:(v)=>`<b>Comissões bancárias: ${v} por ano.</b> Vale a pena negociar com o banco ou mudar para uma conta sem custos. Origem: extratos.`,
+aNeg:(n,v)=>`<b>${n} está a descoberto (${v}).</b> Os juros de descoberto são caros: cubra este saldo primeiro.`,
+aNoPay:"<b>O ficheiro de faturação não traz recibos.</b> Assumimos vendas a dinheiro pagas no dia e as restantes a 30 dias.",
+xLate:(v,n)=>`<b>Cobrar ${v} em atraso</b> (${n}). Propor o pagamento em duas vezes e só voltar a vender a crédito com os pagamentos em dia.`,
+xRun:(ms)=>`<b>Proteger a tesouraria de ${ms}.</b> Adiar compras grandes e despesas que possam esperar e, se for preciso, falar com o banco antes de faltar dinheiro.`,
+xPrice:(n,a,b,v)=>`<b>Subir o preço de ${n} de ${a} para ${b}.</b> Recupera cerca de ${v} de margem por mês.`,
+xSlow:(n,a)=>`<b>Falar com ${n}</b>, que já demora ${a} dias a pagar. Combinar um prazo e cumpri-lo.`,
+xFee:(v)=>`<b>Negociar as comissões bancárias</b> (${v} por ano) ou mudar para uma conta sem custos.`,
+xConc:(n,p)=>`<b>Reduzir a dependência de ${n}</b> (${p} das vendas): procurar dois ou três clientes novos do mesmo tipo.`,
+xKeep:(v)=>`<b>Manter o mínimo de segurança de ${v}</b> e pôr de lado uma parte dos meses fortes.`,xReview:"<b>Rever os preços uma vez por trimestre</b>, sempre que os fornecedores mudarem os preços.",
+loaded:(c,n,a,b)=>`${c} · NIF ${n} · dados de ${a} a ${b}`,errXml:"Este ficheiro não parece um ficheiro de faturação válido.",errNone:"Não encontrámos faturas neste ficheiro.",errCsv:(f)=>`Não conseguimos ler o extrato «${f}». Precisa de ter colunas de data, descrição e valor (ou débito e crédito).`,bankFirst:"Extratos lidos. Agora carregue o ficheiro de faturação (botão 1).",
+mon:["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],monL:["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"]},
+en:{tag:"AI CFO · open source",h1:"AI-powered financial direction for SMEs",
+lead:"The financial clarity of a large company, working for your business. Bring the file from your invoicing software and your bank statements: Open Books shows, in clear language, how the month went, how much cash you will have over the next 6 months, which customers and products make money, what prices to charge and the three things to do next.",
+lock:"🔒 Everything runs on this computer. Files are never sent anywhere.",
+upload:"1. Invoicing file",bankUp:"2. Bank statements (optional)",demo:"Try it with a fictional bakery",drop:"or drop the files on this page",
+helpQ:"Where do I find these files?",helpA1:"Invoicing file: in your invoicing software look for \"Export SAF-T\" and choose the last 12 months. It is the same file the software already prepares for the tax authority.",helpA2:"Bank statements: in each bank's online banking, open the account movements, choose the last months and export as CSV (or Excel, then \"Save as CSV\"). You can load several banks at once.",
+print:"Print / save PDF",sumTitle:(m)=>`Summary for ${m}`,stOk:"All in order",stCash:"Warning: cash",stColl:"Warning: collections",
+gbTitle:"How the month went",good:"What went well",bad:"What went badly",none:"Nothing to report.",
+runway:"Cash in the bank over the next 6 months",runwaySub:"Expected balance at each month end, using the real time your customers take to pay.",lgAbove:"Above minimum",lgBelow:"Below minimum",lgMin:"Safety minimum",
+iCash:"Bank balance today (€)",iFixed:"Fixed costs per month (€)",iMin:"Safety minimum (€)",iGrow:"Sales growth (%)",
+inBank:"Balance and fixed costs come from the bank statements. You can change them by hand.",inHand:"No bank statements: type today's balance and fixed costs (salaries, rent, power…).",
+alerts:"Alerts",alertsSub:"Simple, transparent rules. Each alert says where it comes from.",actTitle:(m)=>`Three actions for ${m}`,actSub:"In order of importance. Each one fixes one of the problems above.",
+cust:"Customers",custSub:"Sales excluding VAT over 12 months, how long each customer takes to pay and how much they still owe.",
+prod:"Products and margins",prodSub:"Enter each product's cost as % of its price (raw materials). The margin updates.",
+price:"Prices",priceSub:"Average price each product sold at, what each unit costs and the price that gives the margin you want.",iTarget:"Margin you want (%)",iRaise:"Test a price increase (%)",
+bank:"Banks: balances and where the money goes",bankSub:"Movements are sorted by type of expense with keywords (salaries, rent, suppliers, taxes…).",
+bankNone:"No bank statements yet. Load them with the \"2. Bank statements\" button above, or try the fictional bakery.",
+hist:"Sales by month (excl. VAT)",
+how:"How it works: Open Books brings together the sources a business already has — the file from its invoicing software (the standard format every certified system exports) and its bank statements. Open Books reads invoices, credit notes and receipts, measures how long each customer takes to pay and projects cash. Bank statements give the real balance and fixed costs. VAT is estimated per quarter. Invoices more than 60 days overdue are left out of the forecast. The month's result is an estimate: sales minus raw materials minus fixed costs.",
+foot:"Open Books · open-source prototype (MIT licence), December 2026 · Lara Raquel. Sample data is fictional. In this version the summary, alerts and actions come from transparent rules. Next phases: month-by-month \"forecast vs actual\", a note on the month written by a local AI model of the user's choice, and invoicing files from other countries (Cabo Verde, Angola, Mozambique).",
+k1:"Sales this month",k2:"Estimated result",k3:"Cash in the bank",k4:"Owed to you",vs:(m)=>`vs. ${m}`,of:"of which",late:"over 60 days late",typed:"typed by hand",
+days:"days",cName:"Customer",cSales:"Sales",cShare:"Share",cDays:"Pays in",cOpen:"Owes",cash:"cash",pName:"Product",pSales:"Sales",pCost:"Cost %",pMargin:"Margin",act:"ACT NOW",watch:"WATCH",
+qUnits:"Units",qAvg:"Average price",qCost:"Cost/unit",qSug:"Price for the margin you want",ok:"fine",
+priceMsg:(p,a,b)=>`If you raise prices ${p} and sell the same, you earn ${a} more margin a year and have ${b} more in the bank in 6 months.`,
+b1:"Total balance today",b2:"Comes in per month",b3:"Goes out per month",b4:"Fixed costs per month",bName:"Account",bBal:"Balance",bLast:"Last movement",outTitle:"Where the money goes (monthly average)",fixLg:"In pink: fixed costs, used in the forecast.",bNote:(n)=>`${n} months of statements.`,
+cats:{in:"Money in",own:"Between own accounts",sal:"Salaries",ss:"Social security",fee:"Bank fees",tax:"Taxes",sup:"Suppliers",rent:"Rent",util:"Power, gas and water",tel:"Phone and internet",ins:"Insurance",loan:"Loans",oth:"Other"},
+fBest:(m)=>`${m} was the best month of the year for sales`,fUp:(m,p,q)=>`Sales in ${m} rose ${p} on ${q}`,fDown:(m,p,q)=>`Sales in ${m} fell ${p} on ${q}`,
+fBankUp:(v)=>`cash in the bank rose ${v}`,fBankDown:(v)=>`cash in the bank fell ${v}`,fRunOk:"the expected balance stays above the minimum for the next 6 months",fRunBad:(ms)=>`the expected balance falls below the minimum in ${ms}`,
+fLate:(v)=>`customers owe ${v} more than 60 days late`,but:", but ",and:" and ",
+gSales:(p,q)=>`Sales ${p} above ${q}.`,gTrend:(p)=>`Last 3 months ${p} on the 3 before.`,gRun:"Expected balance above the minimum for the next 6 months.",gNoLate:"No customer more than 60 days late.",gMargin:"Every product makes the margin you want.",
+bSales:(p,q)=>`Sales ${p} below ${q}.`,bLate:(v)=>`${v} owed by customers more than 60 days late.`,bSlow:(n,a,b)=>`${n} is paying more slowly (${a} days, before ${b}).`,bMargin:(n)=>`${n} below the margin you want.`,bRun:(ms)=>`Expected balance below the minimum in ${ms}.`,bFee:(v)=>`Bank fees of ${v} a year.`,
+aMin:(ms,v)=>`<b>Balance below the minimum in ${ms}.</b> Lowest point ${v}. Source: expected collections, fixed costs and quarterly VAT.`,
+aLate:(n,v,d)=>`<b>${n} owes ${v} for more than 60 days</b> (oldest invoice ${d} days). This debt is left out of the forecast: if collected, cash improves.`,
+aConc:(n,p)=>`<b>${n} is ${p} of sales.</b> If this customer fails, the impact is large. Rule: alert above 20%.`,
+aSlow:(n,a,b)=>`<b>${n} is paying more slowly:</b> ${a} days on average in the last 3 months, against ${b} before.`,
+aPrice:(t,l)=>`<b>Below the margin you want (${t}):</b> ${l}. Source: average invoice price and the cost you entered.`,
+aFee:(v)=>`<b>Bank fees: ${v} a year.</b> Worth negotiating with the bank or moving to a free account. Source: statements.`,
+aNeg:(n,v)=>`<b>${n} is overdrawn (${v}).</b> Overdraft interest is expensive: cover this balance first.`,
+aNoPay:"<b>The invoicing file has no receipts.</b> We assume cash sales are paid on the day and the rest at 30 days.",
+xLate:(v,n)=>`<b>Collect the ${v} overdue</b> (${n}). Offer payment in two instalments and only sell on credit again once payments are up to date.`,
+xRun:(ms)=>`<b>Protect cash in ${ms}.</b> Postpone large purchases and costs that can wait and, if needed, talk to the bank before money runs short.`,
+xPrice:(n,a,b,v)=>`<b>Raise the price of ${n} from ${a} to ${b}.</b> Recovers about ${v} of margin a month.`,
+xSlow:(n,a)=>`<b>Talk to ${n}</b>, who now takes ${a} days to pay. Agree a payment term and keep to it.`,
+xFee:(v)=>`<b>Negotiate bank fees</b> (${v} a year) or move to a free account.`,
+xConc:(n,p)=>`<b>Depend less on ${n}</b> (${p} of sales): look for two or three new customers of the same kind.`,
+xKeep:(v)=>`<b>Keep the safety minimum of ${v}</b> and set aside part of the strong months.`,xReview:"<b>Review prices every quarter</b>, whenever suppliers change theirs.",
+loaded:(c,n,a,b)=>`${c} · Tax no. ${n} · data from ${a} to ${b}`,errXml:"This does not look like a valid invoicing file.",errNone:"No invoices were found in this file.",errCsv:(f)=>`We could not read the statement "${f}". It needs date, description and amount (or debit and credit) columns.`,bankFirst:"Statements read. Now load the invoicing file (button 1).",
+mon:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],monL:["January","February","March","April","May","June","July","August","September","October","November","December"]}};
+let lang="pt",D=null,costs={},banks=[],BK=null,manual=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const loc=()=>lang=="pt"?"pt-PT":"en-GB";
+const eur=v=>new Intl.NumberFormat(loc(),{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(v);
+const eur2=v=>new Intl.NumberFormat(loc(),{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+const pct=v=>new Intl.NumberFormat(loc(),{style:"percent",maximumFractionDigits:0}).format(v);
+const int=v=>new Intl.NumberFormat(loc(),{maximumFractionDigits:0}).format(v);
+const ym=d=>d.slice(0,7);
+const addM=(k,n)=>{let [y,m]=k.split("-").map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+"-"+String(m).padStart(2,"0")};
+const mName=k=>T[lang].mon[+k.slice(5)-1]+" "+k.slice(2,4);
+const mLong=k=>T[lang].monL[+k.slice(5)-1]+" "+(lang=="pt"?"de ":"")+k.slice(0,4);
+const mOnly=k=>T[lang].monL[+k.slice(5)-1];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const dd=(a,b)=>Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5);
+const join=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+(lang=="pt"?" e ":" and ")+a[a.length-1];
+
+/* ---------- sample SAF-T (fictional bakery) ---------- */
+function sample(){
+  let s=7;const r=()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;
+  const P=[["P1","Pão de forma",1.6,6],["P2","Broa de milho",2.2,6],["P3","Papo-seco",.18,6],["P4","Croissant",1.1,23],["P5","Pastel de nata",1.05,23],["P6","Bolo-rei (kg)",18,23]];
+  const C=[["C0","Consumidor final","999999990"],["C1","Café Central, Lda.","500000001"],["C2","Pastelaria Rio, Lda.","500000002"],["C3","Hotel Tejo, S.A.","500000003"],["C4","Restaurante Sol, Lda.","500000004"]];
+  const season=[.9,.88,.95,1,1,.97,.92,.8,1,1.03,1.08,1.25];
+  const day0=Date.parse("2025-12-01T12:00:00Z"),end="2026-11-30";const inv=[],pay=[];let nFS=0,nFT=0,nRG=0;
+  const B2B={C1:{q:[10,6,120,40,30,0],days:32},C2:{q:[6,10,80,25,60,0],days:45},C3:{q:[14,8,250,60,50,0],days:30},C4:{q:[8,8,150,20,25,0],days:20}};
+  for(let i=0;;i++){const d=new Date(day0+i*864e5).toISOString().slice(0,10);if(d>end)break;const mo=+d.slice(5,7),f=season[mo-1]*(1+i/3650);
+    const lines=(q)=>q.map((x,j)=>[P[j],Math.round(x*f*(.85+r()*.3))]).filter(([p,x])=>x>0&&!(p[0]=="P6"&&![11,12,1].includes(mo)));
+    let q=[20,15,400,40,60,mo==12?6:mo==11||mo==1?2:0];inv.push({no:"FS A/"+(++nFS),d,t:"FS",c:"C0",l:lines(q)});
+    if(new Date(day0+i*864e5).getUTCDay()==1)for(const c in B2B){const b=B2B[c];const L=lines(b.q.map((x,j)=>j==5&&c=="C3"?(mo==12?8:0):x));const no="FT A/"+(++nFT);inv.push({no,d,t:"FT",c,l:L});
+      let pd=dd("2025-12-01",d)+b.days+Math.round(r()*8-4);if(c=="C1"&&d>="2026-09-01")pd+=999;if(c=="C2"&&d>="2026-09-20")pd+=40;
+      const pdd=new Date(day0+pd*864e5).toISOString().slice(0,10);if(pdd<=end)pay.push({no:"RG A/"+(++nRG),d:pdd,o:no,od:d});}}
+  let x=[`<?xml version="1.0" encoding="UTF-8"?>\n<AuditFile xmlns="urn:OECD:StandardAuditFile-Tax:PT_1.04_01"><Header><AuditFileVersion>1.04_01</AuditFileVersion><CompanyID>500000000</CompanyID><TaxRegistrationNumber>500000000</TaxRegistrationNumber><TaxAccountingBasis>F</TaxAccountingBasis><CompanyName>Padaria Bom Dia, Lda. (fictícia)</CompanyName><FiscalYear>2026</FiscalYear><StartDate>2025-12-01</StartDate><EndDate>2026-11-30</EndDate><CurrencyCode>EUR</CurrencyCode></Header><MasterFiles>`];
+  C.forEach(c=>x.push(`<Customer><CustomerID>${c[0]}</CustomerID><CustomerTaxID>${c[2]}</CustomerTaxID><CompanyName>${c[1]}</CompanyName></Customer>`));
+  P.forEach(p=>x.push(`<Product><ProductType>P</ProductType><ProductCode>${p[0]}</ProductCode><ProductDescription>${p[1]}</ProductDescription></Product>`));
+  x.push(`</MasterFiles><SourceDocuments><SalesInvoices><NumberOfEntries>${inv.length}</NumberOfEntries>`);const tot={};
+  inv.forEach(v=>{let net=0,tax=0;const ls=v.l.map(([p,q],k)=>{const a=Math.round(q*p[2]*100)/100;net+=a;tax+=a*p[3]/100;return `<Line><LineNumber>${k+1}</LineNumber><ProductCode>${p[0]}</ProductCode><ProductDescription>${p[1]}</ProductDescription><Quantity>${q}</Quantity><UnitPrice>${p[2]}</UnitPrice><CreditAmount>${a.toFixed(2)}</CreditAmount><Tax><TaxType>IVA</TaxType><TaxPercentage>${p[3]}</TaxPercentage></Tax></Line>`}).join("");
+    tax=Math.round(tax*100)/100;tot[v.no]=net+tax;x.push(`<Invoice><InvoiceNo>${v.no}</InvoiceNo><DocumentStatus><InvoiceStatus>N</InvoiceStatus></DocumentStatus><InvoiceDate>${v.d}</InvoiceDate><InvoiceType>${v.t}</InvoiceType><CustomerID>${v.c}</CustomerID>${ls}<DocumentTotals><TaxPayable>${tax.toFixed(2)}</TaxPayable><NetTotal>${net.toFixed(2)}</NetTotal><GrossTotal>${(net+tax).toFixed(2)}</GrossTotal></DocumentTotals></Invoice>`)});
+  x.push(`</SalesInvoices><Payments><NumberOfEntries>${pay.length}</NumberOfEntries>`);
+  pay.forEach(p=>x.push(`<Payment><PaymentRefNo>${p.no}</PaymentRefNo><TransactionDate>${p.d}</TransactionDate><PaymentType>RG</PaymentType><DocumentStatus><PaymentStatus>N</PaymentStatus></DocumentStatus><Line><LineNumber>1</LineNumber><SourceDocumentID><OriginatingON>${p.o}</OriginatingON><InvoiceDate>${p.od}</InvoiceDate></SourceDocumentID><CreditAmount>${tot[p.o].toFixed(2)}</CreditAmount></Line><DocumentTotals><GrossTotal>${tot[p.o].toFixed(2)}</GrossTotal></DocumentTotals></Payment>`));
+  x.push(`</Payments></SourceDocuments></AuditFile>`);return x.join("");
+}
+
+/* ---------- sample bank statements (fictional, two banks, two CSV formats) ---------- */
+function sampleBanks(){
+  let s=11;const r=()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;const R=x=>Math.round(x*100)/100;
+  const A=[],B=[],day0=Date.parse("2026-06-01T12:00:00Z");
+  for(let i=0;;i++){const t=new Date(day0+i*864e5),d=t.toISOString().slice(0,10);if(d>"2026-11-30")break;const dom=+d.slice(8),mo=+d.slice(5,7),dow=t.getUTCDay(),lastDay=new Date(day0+(i+1)*864e5).getUTCDate()==1;
+    A.push([d,"Depósito TPA - vendas ao balcão",R(250+r()*110)]);
+    if(dow==3){A.push([d,"Transf. Hotel Tejo, S.A.",R(240+r()*60)]);A.push([d,"Transf. Restaurante Sol, Lda.",R(110+r()*30)]);if(d<"2026-10-01")A.push([d,"Transf. Pastelaria Rio, Lda.",R(150+r()*40)]);if(d<"2026-09-01")A.push([d,"Transf. Café Central, Lda.",R(130+r()*30)])}
+    if(dow==2){A.push([d,"Moagem do Vale - farinhas",-R(650+r()*120)]);A.push([d,"Lacticínios da Serra - manteiga e leite",-R(260+r()*80)])}
+    if(dom==1){A.push([d,"Transf. para Banco B (entre contas)",-600]);B.push([d,"Transf. de Banco A (entre contas)",600])}
+    if(dom==2)A.push([d,"Seguro multirriscos da loja",-85]);
+    if(dom==5)B.push([d,"Prestação empréstimo equipamento",-480]);
+    if(dom==8)A.push([d,"Renda da loja",-1100]);
+    if(dom==10)A.push([d,"Telecomunicações - internet e telefone",-55]);
+    if(dom==15)A.push([d,"Eletricidade e gás",-R(360+r()*120)]);
+    if(dom==18)A.push([d,"Água - serviços municipalizados",-R(60+r()*20)]);
+    if(dom==20){A.push([d,"Segurança Social - contribuições",-850]);if(mo==8||mo==11)A.push([d,"Pagamento IVA - AT",-R(2300+r()*500)])}
+    if(dom==28)A.push([d,"Salários",-3600]);
+    if(lastDay){A.push([d,"Comissão de manutenção de conta",-7.5]);A.push([d,"Imposto do selo s/ comissão",-.3]);B.push([d,"Comissão de manutenção",-5]);B.push([d,"Imposto do selo",-.2])}}
+  const run=(L,endBal)=>{let b=endBal-L.reduce((s,x)=>s+x[2],0);return L.map(x=>{b+=x[2];return [...x,R(b)]})};
+  const pt=v=>Math.abs(v).toFixed(2).replace(".",",");
+  const a=run(A,4900).reverse().map(([d,t,v,b])=>`${d.slice(8)}-${d.slice(5,7)}-${d.slice(0,4)};${t};${v<0?pt(v):""};${v>0?pt(v):""};${b.toFixed(2).replace(".",",")}`);
+  const b=run(B,1300).map(([d,t,v,bb])=>`${d},"${t}",${v.toFixed(2)},${bb.toFixed(2)}`);
+  return [["Banco A - conta à ordem","Data;Descrição;Débito;Crédito;Saldo\n"+a.join("\n")],["Banco B - conta do empréstimo","Date,Description,Amount,Balance\n"+b.join("\n")]];
+}
+
+/* ---------- SAF-T parser (namespace-agnostic, PT 1.0x) ---------- */
+function parse(text){
+  const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.getElementsByTagName("parsererror").length)throw T[lang].errXml;
+  const g=(e,t)=>e.getElementsByTagNameNS("*",t),tx=(e,t)=>{const n=g(e,t)[0];return n?n.textContent.trim():""},num=(e,t)=>parseFloat(tx(e,t))||0;
+  const H=g(doc,"Header")[0];if(!H)throw T[lang].errXml;
+  const cust={};for(const c of g(doc,"Customer"))cust[tx(c,"CustomerID")]=tx(c,"CompanyName")||tx(c,"CustomerID");
+  const invs=[];for(const v of g(doc,"Invoice")){const st=tx(v,"InvoiceStatus");if(st=="A"||st=="F")continue;const t=tx(v,"InvoiceType"),sg=t=="NC"?-1:1;
+    const lines=[...g(v,"Line")].map(l=>({p:tx(l,"ProductCode"),n:tx(l,"ProductDescription"),q:sg*num(l,"Quantity"),net:num(l,"CreditAmount")-num(l,"DebitAmount")}));
+    const DT=g(v,"DocumentTotals")[0]||v;invs.push({no:tx(v,"InvoiceNo"),d:tx(v,"InvoiceDate"),t,c:tx(v,"CustomerID"),lines,net:lines.reduce((a,l)=>a+l.net,0),tax:sg*num(DT,"TaxPayable"),gross:sg*num(DT,"GrossTotal")})}
+  if(!invs.length)throw T[lang].errNone;
+  const paid={};const P=g(doc,"Payment");for(const p of P){if(tx(p,"PaymentStatus")=="A")continue;const d=tx(p,"TransactionDate")||tx(p,"PaymentDate");for(const o of g(p,"OriginatingON")){const k=o.textContent.trim();if(!paid[k]||paid[k]>d)paid[k]=d}}
+  return {company:tx(H,"CompanyName"),nif:tx(H,"TaxRegistrationNumber"),cust,invs,paid,hasPay:P.length>0};
+}
+
+/* ---------- bank statement parser (CSV from any home banking) ---------- */
+const splitRow=(l,dl)=>{const o=[];let c="",q=false;for(const ch of l){if(ch=='"')q=!q;else if(ch==dl&&!q){o.push(c);c=""}else c+=ch}o.push(c);return o.map(x=>x.trim())};
+const toNum=s=>{s=String(s||"").replace(/[€\s ]/g,"");if(!s)return 0;if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");return parseFloat(s)||0};
+const toDate=s=>{let m=/(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[0];m=/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(s);return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:null};
+function parseBank(text,name){
+  const L=text.split(/\r?\n/).filter(l=>l.trim());let hi=-1;
+  for(let i=0;i<Math.min(25,L.length);i++){const l=L[i].toLowerCase();if(/data|date|fecha/.test(l)&&/montante|valor|amount|importe|d[eé]bito|debit|cr[eé]dito|credit/.test(l)){hi=i;break}}
+  if(hi<0)throw T[lang].errCsv(name);
+  const dl=[";",",","\t"].map(d=>[d,L[hi].split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const H=splitRow(L[hi],dl).map(h=>h.toLowerCase().replace(/"/g,""));const f=re=>H.findIndex(h=>re.test(h));
+  let iD=f(/data (de )?mov|data opera|data lan|booking|^date$|^data$/);if(iD<0)iD=f(/data|date|fecha/);
+  const iT=f(/descri|movimento|description|concept|detalhe|hist[oó]rico|refer/),iA=f(/^(montante|valor|amount|importe|quantia)/),iDe=f(/d[eé]bito|debit|sa[ií]da/),iC=f(/cr[eé]dito|credit|entrada/),iB=f(/saldo|balance/);
+  if(iD<0||(iA<0&&iDe<0&&iC<0))throw T[lang].errCsv(name);
+  const rows=[];L.slice(hi+1).forEach((l,k)=>{const c=splitRow(l,dl),d=toDate(c[iD]||"");if(!d)return;
+    const amt=iA>=0?toNum(c[iA]):toNum(c[iC])-Math.abs(toNum(c[iDe]));rows.push({d,t:iT>=0?c[iT]:"",amt,bal:iB>=0&&c[iB]?toNum(c[iB]):null,k})});
+  if(!rows.length)throw T[lang].errCsv(name);
+  const desc=rows[0].d>rows[rows.length-1].d,maxD=rows.reduce((a,x)=>x.d>a?x.d:a,"");
+  const lastRows=rows.filter(x=>x.d==maxD&&x.bal!=null),lr=lastRows.length?(desc?lastRows[0]:lastRows[lastRows.length-1]):null;
+  return {name:name.replace(/\.(csv|txt)$/i,""),rows,balance:lr?lr.bal:null,last:maxD};
+}
+const CATS=[["own",/entre contas|contas pr[oó]prias|own account/i],["sal",/sal[aá]rio|vencimento|ordenado|payroll|salar/i],["ss",/seg(uran[cç]a)?\.? ?social|\btsu\b|social security/i],["fee",/comiss|imposto do selo|manuten[cç][aã]o de conta|\bfee|charge/i],["tax",/\biva\b|\bat\b|autoridade tribut|\birc\b|\birs\b|imposto|finan[cç]as|\btax\b/i],["sup",/fornecedor|farinha|moagem|latic|lactic|mercadoria|supplier|compra/i],["rent",/renda|aluguer|\brent\b/i],["util",/eletric|electric|\bg[aá]s\b|[aá]gua|energia|edp|water|power/i],["tel",/telecom|internet|telefone|telem[oó]vel|phone|mobile/i],["ins",/seguro|insurance/i],["loan",/empr[eé]stimo|presta[cç][aã]o|leasing|cr[eé]dito habit|\bloan/i]];
+const FIX=["sal","ss","rent","util","tel","fee","ins","loan"];
+function catOf(x){if(CATS[0][1].test(x.t))return "own";if(x.amt>0)return "in";for(const [k,re] of CATS.slice(1))if(re.test(x.t))return k;return "oth"}
+function bankAnalyse(){
+  if(!banks.length)return null;const all=banks.flatMap(b=>b.rows),months=[...new Set(all.map(x=>ym(x.d)))].sort(),nM=Math.max(1,months.length),lastM=months[months.length-1];
+  const cat={};let inn=0,out=0;for(const x of all){const k=catOf(x);if(k=="own")continue;if(x.amt>0)inn+=x.amt;else{out-=x.amt;cat[k]=(cat[k]||0)-x.amt}}
+  const fixed=FIX.reduce((s,k)=>s+(cat[k]||0),0)/nM,total=banks.every(b=>b.balance!=null)?banks.reduce((s,b)=>s+b.balance,0):null;
+  const prev=total==null?null:total-all.filter(x=>ym(x.d)==lastM).reduce((s,x)=>s+x.amt,0);
+  return {nM,lastM,cat,inAvg:inn/nM,outAvg:out/nM,fixed,fees:(cat.fee||0)/nM*12,total,prev};
+}
+
+/* ---------- analysis ---------- */
+function analyse(R){
+  const end=R.invs.reduce((a,v)=>v.d>a?v.d:a,""),last=ym(end),first=addM(last,-11),months=[...Array(12)].map((_,i)=>addM(first,i));
+  const inv=R.invs.filter(v=>ym(v.d)>=first);const mo={};months.forEach(m=>mo[m]={net:0,tax:0,gross:0});
+  const C={},Pm={};
+  for(const v of inv){const m=mo[ym(v.d)];m.net+=v.net;m.tax+=v.tax;m.gross+=v.gross;
+    const cashDoc=v.t=="FS"||v.t=="FR";let pd=cashDoc?v.d:R.paid[v.no];if(!R.hasPay&&!pd){const x=new Date(Date.parse(v.d+"T12:00:00Z")+30*864e5).toISOString().slice(0,10);if(x<=end)pd=x}
+    const c=C[v.c]??={id:v.c,name:R.cust[v.c]||v.c,net:0,gross:0,cashN:0,n:0,days:[],open:0,late:0,oldest:0,byM:{},rec:[],old:[],openInv:[]};
+    c.net+=v.net;c.gross+=v.gross;c.n++;if(cashDoc)c.cashN++;c.byM[ym(v.d)]=(c.byM[ym(v.d)]||0)+v.gross;
+    if(pd&&!cashDoc){const k=dd(v.d,pd);c.days.push([k,v.gross]);(v.d>=addM(last,-2)+"-01"?c.rec:c.old).push([k,v.gross])}
+    if(!pd&&v.gross>0){const age=dd(v.d,end);c.open+=v.gross;c.openInv.push({d:v.d,g:v.gross,age});if(age>60){c.late+=v.gross;c.oldest=Math.max(c.oldest,age)}}
+    for(const l of v.lines){const p=Pm[l.p]??={code:l.p,name:l.n,net:0,q:0};p.net+=l.net;p.q+=l.q}}
+  const wavg=a=>{const w=a.reduce((s,x)=>s+x[1],0);return w?a.reduce((s,x)=>s+x[0]*x[1],0)/w:null};
+  const cl=Object.values(C).map(c=>({...c,cash:c.cashN>c.n/2,avg:wavg(c.days),recAvg:wavg(c.rec),oldAvg:wavg(c.old)})).sort((a,b)=>b.net-a.net);
+  const pl=Object.values(Pm).sort((a,b)=>b.net-a.net);
+  return {end,last,months,mo,cl,pl,total:months.reduce((s,m)=>s+mo[m].net,0)};
+}
+const costOf=p=>(costs[p.code]??40)/100;
+const wcOf=A=>{const n=A.pl.reduce((s,p)=>s+p.net,0)||1;return A.pl.reduce((s,p)=>s+p.net*costOf(p),0)/n};
+function forecast(A,inp,pu=0){
+  const wc=wcOf(A),g=1+inp.grow/100;
+  const F=[...Array(6)].map((_,i)=>addM(A.last,i+1)),fm={};F.forEach(m=>fm[m]={net:0,tax:0,gross:0,coll:0});
+  const taxRate=A.total?A.months.reduce((s,m)=>s+A.mo[m].tax,0)/A.total:0;
+  for(const c of A.cl){const lag=c.cash?0:Math.max(0,Math.round((c.avg??30)/30.4));
+    F.forEach((m,i)=>{const gr=(c.byM[addM(m,-12)]||0)*g*(1+pu);fm[m].gross+=gr;const j=i+lag;if(j<6)fm[F[j]].coll+=gr});
+    for(const o of c.openInv){if(o.age>60)continue;const due=Math.max(0,Math.round(((c.avg??30)-o.age)/30.4));fm[F[Math.min(5,due)]].coll+=o.g}}
+  F.forEach(m=>{fm[m].net=fm[m].gross/(1+taxRate);fm[m].tax=fm[m].gross-fm[m].net});
+  const matNet=m=>fm[m]?fm[m].net/(1+pu):(A.mo[m]||{net:0}).net;
+  const get=m=>fm[m]||A.mo[m]||{net:0,tax:0};let bal=inp.cash;const out=[];
+  F.forEach(m=>{const mm=+m.slice(5);let iva=0;if([2,5,8,11].includes(mm))for(let k=4;k>=2;k--){const q=addM(m,-k);iva+=get(q).tax-matNet(q)*wc*.06}
+    const mat=matNet(m)*wc*1.06;bal+=fm[m].coll-mat-inp.fixed-Math.max(0,iva);out.push({m,bal})});
+  return {out,wc};
+}
+function pricing(A,target){return A.pl.filter(p=>p.net>0&&p.q>0).map(p=>{const avg=p.net/p.q,c=costOf(p),uc=avg*c,m=1-c,sug=uc/(1-target);return {p,avg,uc,m,sug,low:m<target-.0001}})}
+
+/* ---------- render ---------- */
+function inputs(){return{cash:+$("iCash").value||0,fixed:+$("iFixed").value||0,min:+$("iMin").value||0,grow:+$("iGrow").value||0,target:(+$("iTarget").value||0)/100,raise:(+$("iRaise").value||0)/100}}
+const li=a=>a.length?a.map(x=>`<li>${x}</li>`).join(""):`<li>${T[lang].none}</li>`;
+function render(){
+  if(!D)return;const L=T[lang],A=D.A,inp=inputs(),{out,wc}=forecast(A,inp),last=A.last,prev=addM(last,-1);
+  $("company").textContent=L.loaded(D.R.company,D.R.nif,mName(A.months[0]),mName(last));
+  $("sumTitle").textContent=L.sumTitle(mLong(last));$("actTitle").textContent=L.actTitle(mOnly(addM(last,1)));
+  const below=out.filter(o=>o.bal<inp.min),low=out.reduce((a,o)=>o.bal<a.bal?o:a,out[0]),belowMs=join(below.map(o=>mName(o.m)));
+  const open=A.cl.reduce((s,c)=>s+c.open,0),late=A.cl.reduce((s,c)=>s+c.late,0),lateC=A.cl.filter(c=>c.late>0);
+  const sN=A.mo[last].net,sP=A.mo[prev]?.net||0,ch=sP?sN/sP-1:0,best=A.months.every(m=>A.mo[m].net<=sN);
+  const res=m=>(A.mo[m]?.net||0)*(1-wc)-inp.fixed,rN=res(last),rP=res(prev);
+  const PR=pricing(A,inp.target),lowP=PR.filter(x=>x.low).sort((a,b)=>a.m-b.m);
+  const slow=A.cl.filter(c=>!c.cash&&c.recAvg!=null&&c.oldAvg!=null&&c.recAvg>c.oldAvg+7);
+  const conc=A.cl.filter(c=>c.net/A.total>.2&&c.id!="C0"&&!/consumidor final/i.test(c.name));
+  const s3=A.months.slice(9).reduce((s,m)=>s+A.mo[m].net,0),p3=A.months.slice(6,9).reduce((s,m)=>s+A.mo[m].net,0),tr=p3?s3/p3-1:0;
+  /* status + sentence */
+  const st=$("status");st.className="status "+(below.length||late?"bad":"ok");st.textContent=below.length?L.stCash:late?L.stColl:L.stOk;
+  const s1=best?L.fBest(cap(mOnly(last))):ch>=0?L.fUp(mOnly(last),pct(ch),mOnly(prev)):L.fDown(mOnly(last),pct(-ch),mOnly(prev));
+  let s2,neg;if(BK&&BK.prev!=null&&!manual){const dv=inp.cash-BK.prev;s2=dv>=0?L.fBankUp(eur(dv)):L.fBankDown(eur(-dv));neg=dv<0}else{s2=below.length?L.fRunBad(belowMs):L.fRunOk;neg=below.length>0}
+  $("finding").textContent=s1+((ch>=0||best)&&neg?L.but:L.and)+s2+(late?(lang=="pt"?": ":": ")+L.fLate(eur(late)):"")+".";
+  /* KPIs */
+  const dl=(v,good,txt)=>`<small class="${good?"green":"red"}">${v>=0?"▲":"▼"} ${txt}</small>`;
+  const k=[[L.k1,eur(sN),sP?dl(ch,ch>=0,pct(Math.abs(ch))+" "+L.vs(mName(prev))):""],[L.k2,eur(rN),dl(rN-rP,rN>=rP,eur(Math.abs(rN-rP))+" "+L.vs(mName(prev)))],
+    [L.k3,eur(inp.cash),BK&&BK.prev!=null&&!manual?dl(inp.cash-BK.prev,inp.cash>=BK.prev,eur(Math.abs(inp.cash-BK.prev))+" "+L.vs(mName(addM(BK.lastM,-1)))):`<small>${L.typed}</small>`],
+    [L.k4,eur(open),late?`<small>${L.of} <span class="red">${eur(late)}</span> ${L.late}</small>`:""]];
+  $("kpis").innerHTML=k.map(x=>`<div class="kpi"><small>${esc(x[0])}</small><b>${esc(x[1])}</b>${x[2]}</div>`).join("");
+  /* good / bad */
+  const G=[],Bd=[];
+  if(sP&&ch>0)G.push(L.gSales(pct(ch),mOnly(prev)));if(sP&&ch<0)Bd.push(L.bSales(pct(-ch),mOnly(prev)));
+  if(tr>.02)G.push(L.gTrend("+"+pct(tr)));
+  if(!below.length)G.push(L.gRun);else Bd.push(L.bRun(belowMs));
+  if(!late)G.push(L.gNoLate);else Bd.push(L.bLate(eur(late)));
+  slow.forEach(c=>Bd.push(L.bSlow(esc(c.name),Math.round(c.recAvg),Math.round(c.oldAvg))));
+  if(PR.length&&!lowP.length)G.push(L.gMargin);if(lowP.length)Bd.push(L.bMargin(esc(join(lowP.map(x=>x.p.name)))));
+  if(BK&&BK.fees>60)Bd.push(L.bFee(eur(BK.fees)));
+  $("goodL").innerHTML=li(G);$("badL").innerHTML=li(Bd);
+  drawCash(out,inp.min);drawSales(A);
+  /* alerts */
+  const al=[];
+  if(below.length)al.push(["bad",L.act,L.aMin(esc(belowMs),esc(eur(low.bal)))]);
+  if(BK)banks.filter(b=>b.balance!=null&&b.balance<0).forEach(b=>al.push(["bad",L.act,L.aNeg(esc(b.name),esc(eur(b.balance)))]));
+  lateC.forEach(c=>al.push(["bad",L.act,L.aLate(esc(c.name),esc(eur(c.late)),c.oldest)]));
+  conc.forEach(c=>al.push(["warn",L.watch,L.aConc(esc(c.name),pct(c.net/A.total))]));
+  slow.forEach(c=>al.push(["warn",L.watch,L.aSlow(esc(c.name),Math.round(c.recAvg),Math.round(c.oldAvg))]));
+  if(lowP.length)al.push(["warn",L.watch,L.aPrice(pct(inp.target),lowP.map(x=>`${esc(x.p.name)} (${pct(x.m)} → ${esc(eur2(x.sug))})`).join(", "))]);
+  if(BK&&BK.fees>60)al.push(["warn",L.watch,L.aFee(esc(eur(BK.fees)))]);
+  if(!D.R.hasPay)al.push(["warn",L.watch,L.aNoPay]);
+  $("alerts").innerHTML=al.length?al.map(a=>`<div class="al ${a[0]}"><span class="t">${a[1]}</span><div>${a[2]}</div></div>`).join(""):`<p>${L.none}</p>`;
+  /* three actions */
+  const X=[];
+  if(late)X.push(L.xLate(esc(eur(late)),esc(join(lateC.map(c=>c.name)))));
+  if(below.length)X.push(L.xRun(esc(belowMs)));
+  if(lowP.length){const x=lowP[0];X.push(L.xPrice(esc(x.p.name),esc(eur2(x.avg)),esc(eur2(x.sug)),esc(eur(x.p.net/12*(x.sug/x.avg-1)))))}
+  slow.filter(c=>!lateC.includes(c)).forEach(c=>X.push(L.xSlow(esc(c.name),Math.round(c.recAvg))));
+  if(BK&&BK.fees>60)X.push(L.xFee(esc(eur(BK.fees))));
+  conc.forEach(c=>X.push(L.xConc(esc(c.name),pct(c.net/A.total))));
+  X.push(L.xKeep(esc(eur(inp.min))),L.xReview);
+  $("acts").innerHTML=X.slice(0,3).map(x=>`<li><div>${x}</div></li>`).join("");
+  $("inNote").textContent=BK&&BK.total!=null?L.inBank:L.inHand;
+  /* customers, products */
+  $("tCust").innerHTML=`<thead><tr><th>${L.cName}</th><th class="n">${L.cSales}</th><th class="n">${L.cShare}</th><th class="n">${L.cDays}</th><th class="n">${L.cOpen}</th></tr></thead><tbody>`+A.cl.map(c=>`<tr><td>${esc(c.name)}</td><td class="n">${eur(c.net)}</td><td class="n">${pct(c.net/A.total)}</td><td class="n">${c.cash?L.cash:c.avg==null?"—":Math.round(c.avg)+" "+L.days}</td><td class="n ${c.late?"red":""}">${c.open?eur(c.open):"—"}</td></tr>`).join("")+"</tbody>";
+  $("tProd").innerHTML=`<thead><tr><th>${L.pName}</th><th class="n">${L.pSales}</th><th class="n">${L.pCost}</th><th class="n">${L.pMargin}</th></tr></thead><tbody>`+A.pl.map(p=>{const c=costs[p.code]??40;return `<tr><td>${esc(p.name)}</td><td class="n">${eur(p.net)}</td><td class="n"><input type="number" min="0" max="100" step="1" value="${c}" data-p="${esc(p.code)}" aria-label="${esc(p.name)} ${L.pCost}"></td><td class="n ${1-c/100<inp.target?"red":""}">${eur(p.net*(1-c/100))} · ${pct(1-c/100)}</td></tr>`}).join("")+"</tbody>";
+  /* prices */
+  const up=forecast(A,inp,inp.raise).out[5].bal-out[5].bal;
+  $("priceMsg").textContent=L.priceMsg(pct(inp.raise),eur(A.total*inp.raise),eur(up));
+  $("tPrice").innerHTML=`<thead><tr><th>${L.pName}</th><th class="n">${L.qUnits}</th><th class="n">${L.qAvg}</th><th class="n">${L.qCost}</th><th class="n">${L.pMargin}</th><th class="n">${L.qSug}</th></tr></thead><tbody>`+PR.map(x=>`<tr><td>${esc(x.p.name)}</td><td class="n">${int(x.p.q)}</td><td class="n">${eur2(x.avg)}</td><td class="n">${eur2(x.uc)}</td><td class="n ${x.low?"red":""}">${pct(x.m)}</td><td class="n">${x.low?`<span class="red">${eur2(x.sug)}</span> (+${pct(x.sug/x.avg-1)})`:`<span class="green">${L.ok}</span>`}</td></tr>`).join("")+"</tbody>";
+  /* banks */
+  if(!BK){$("bankBox").innerHTML=`<p class="note">${L.bankNone}</p>`}else{
+    const cs=Object.entries(BK.cat).sort((a,b)=>b[1]-a[1]),mx=cs.length?cs[0][1]:1;
+    $("bankBox").innerHTML=`<div class="grid two"><div><div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[[L.b1,BK.total!=null?eur(BK.total):"—"],[L.b2,eur(BK.inAvg)],[L.b3,eur(BK.outAvg)],[L.b4,eur(BK.fixed)]].map(x=>`<div class="kpi"><small>${esc(x[0])}</small><b>${esc(x[1])}</b></div>`).join("")}</div>
+      <div class="scroll mt"><table class="stack"><thead><tr><th>${L.bName}</th><th class="n">${L.bBal}</th><th class="n">${L.bLast}</th></tr></thead><tbody>${banks.map(b=>`<tr><td>${esc(b.name)}</td><td class="n ${b.balance<0?"red":""}">${b.balance!=null?eur(b.balance):"—"}</td><td class="n">${esc(b.last.slice(8)+"/"+b.last.slice(5,7)+"/"+b.last.slice(0,4))}</td></tr>`).join("")}</tbody></table></div><p class="note">${L.bNote(BK.nM)}</p></div>
+      <div><h3>${L.outTitle}</h3><div class="bars">${cs.map(([k,v])=>`<div class="bar ${FIX.includes(k)?"fx":""}"><span>${esc(L.cats[k])}</span><span class="n">${eur(v/BK.nM)}</span><i style="width:${Math.max(2,v/mx*100)}%"></i></div>`).join("")}</div><p class="note">${L.fixLg}</p></div></div>`}
+}
+function svgFit(s,draw){const ro=new ResizeObserver(()=>draw(s.clientWidth,s.clientHeight));ro.observe(s);draw(s.clientWidth,s.clientHeight)}
+function drawCash(out,min){const s=$("chart");s._d=(W,H)=>{if(!W)return;const vals=out.map(o=>o.bal).concat(min,0),mx=Math.max(...vals)*1.12,mn=Math.min(...vals,0),pad=24,top=22,bot=28,h=H-top-bot,y=v=>top+(mx-v)/(mx-mn)*h,bw=(W-pad*2)/out.length,css=getComputedStyle(document.documentElement),ink=css.getPropertyValue("--ink"),bad=css.getPropertyValue("--bad"),mut=css.getPropertyValue("--muted");
+  let o=`<line x1="${pad}" x2="${W-pad}" y1="${y(0)}" y2="${y(0)}" stroke="${mut}" stroke-opacity=".4"/>`;
+  out.forEach((d,i)=>{const x=pad+i*bw+bw*.18,w=bw*.64,y0=y(0),y1=y(d.bal),c=d.bal<min?bad:ink;o+=`<rect x="${x}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(1,Math.abs(y1-y0))}" rx="4" fill="${c}"/><text x="${x+w/2}" y="${Math.min(y0,y1)-6}" text-anchor="middle" font-size="${W<520?11:13}" font-weight="700" fill="${c}">${esc(eur(d.bal))}</text><text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="${mut}">${esc(mName(d.m))}</text>`});
+  o+=`<line x1="${pad}" x2="${W-pad}" y1="${y(min)}" y2="${y(min)}" stroke="#e0115f" stroke-width="2" stroke-dasharray="6 5"/>`;s.innerHTML=o};if(!s._o){s._o=1;svgFit(s,(W,H)=>s._d&&s._d(W,H))}else s._d(s.clientWidth,s.clientHeight)}
+function drawSales(A){const s=$("chart2");s._d=(W,H)=>{if(!W)return;const v=A.months.map(m=>A.mo[m].net),mx=Math.max(...v)*1.15,pad=12,top=20,bot=26,h=H-top-bot,bw=(W-pad*2)/v.length,css=getComputedStyle(document.documentElement),ink=css.getPropertyValue("--ink"),mut=css.getPropertyValue("--muted");let o="";
+  v.forEach((x,i)=>{const bh=x/mx*h,bx=pad+i*bw+bw*.2,w=bw*.6;o+=`<rect x="${bx}" y="${top+h-bh}" width="${w}" height="${bh}" rx="3" fill="${ink}" fill-opacity=".85"/>`+(W>560?`<text x="${bx+w/2}" y="${top+h-bh-5}" text-anchor="middle" font-size="11" fill="${mut}">${esc(eur(x))}</text>`:"")+`<text x="${bx+w/2}" y="${H-7}" text-anchor="middle" font-size="11" fill="${mut}">${esc(T[lang].mon[+A.months[i].slice(5)-1])}</text>`});s.innerHTML=o};if(!s._o){s._o=1;svgFit(s,(W,H)=>s._d&&s._d(W,H))}else s._d(s.clientWidth,s.clientHeight)}
+
+/* ---------- loading ---------- */
+function applyBanks(){BK=bankAnalyse();manual=false;if(BK){if(BK.total!=null)$("iCash").value=Math.round(BK.total);$("iFixed").value=Math.round(BK.fixed/50)*50}}
+function msg(t,info){$("err").textContent=t;$("err").className="err"+(info?" info":"")}
+function load(text,isDemo){msg("");try{const R=parse(text);D={R,A:analyse(R)};costs={};
+  const def={P1:38,P2:35,P3:30,P4:46,P5:41,P6:44};D.A.pl.forEach(p=>costs[p.code]=isDemo&&def[p.code]?def[p.code]:40);
+  if(isDemo){banks=sampleBanks().map(([n,t])=>parseBank(t,n));$("iMin").value=5000}else if(!$("iMin").value)$("iMin").value=0;
+  if(!banks.length){$("iCash").value=$("iCash").value||0;$("iFixed").value=$("iFixed").value||0;BK=null}else applyBanks();
+  $("iGrow").value=0;$("main").classList.add("on");render();$("main").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}catch(e){msg(typeof e=="string"?e:T[lang].errXml)}}
+function decode(b){try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch(e){return new TextDecoder("windows-1252").decode(b)}}
+function readFiles(list){[...list].forEach(f=>f.arrayBuffer().then(b=>{const head=new TextDecoder("ascii").decode(b.slice(0,300)).trimStart();
+  if(head.startsWith("<")){const enc=/encoding="([^"]+)"/i.exec(head);let t;try{t=new TextDecoder(enc?enc[1]:"utf-8").decode(b)}catch(e){t=decode(b)}load(t,false)}
+  else{try{const nb=parseBank(decode(b),f.name);banks=banks.filter(x=>x.name!=nb.name).concat(nb);applyBanks();if(D)render();else msg(T[lang].bankFirst,true)}catch(e){msg(typeof e=="string"?e:T[lang].errCsv(f.name))}}}))}
+function setLang(l){lang=l;document.documentElement.lang=l;$("lpt").setAttribute("aria-pressed",l=="pt");$("len").setAttribute("aria-pressed",l=="en");document.querySelectorAll("[data-t]").forEach(e=>{const v=T[l][e.dataset.t];if(typeof v=="string")e.textContent=v});render()}
+
+$("file").addEventListener("change",e=>readFiles(e.target.files));
+$("bankFile").addEventListener("change",e=>readFiles(e.target.files));
+$("demo").addEventListener("click",()=>load(sample(),true));
+$("print").addEventListener("click",()=>print());
+["iCash","iFixed"].forEach(id=>$(id).addEventListener("input",()=>{manual=true;render()}));
+["iMin","iGrow","iTarget","iRaise"].forEach(id=>$(id).addEventListener("input",render));
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.p){costs[e.target.dataset.p]=+e.target.value||0;const p=e.target.dataset.p;render();const el=document.querySelector(`input[data-p="${CSS.escape(p)}"]`);if(el){el.focus();const v=el.value;el.value="";el.value=v}}});
+document.addEventListener("dragover",e=>e.preventDefault());document.addEventListener("drop",e=>{e.preventDefault();if(e.dataTransfer.files.length)readFiles(e.dataTransfer.files)});
+$("lpt").addEventListener("click",()=>setLang("pt"));$("len").addEventListener("click",()=>setLang("en"));
+setLang("pt");
+if(location.hash=="#demo")load(sample(),true);
+}
+</script>
+</body>
+</html>
